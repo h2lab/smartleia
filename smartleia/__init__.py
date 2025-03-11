@@ -815,11 +815,13 @@ class LEIA:
             elif len(possible_ports) == 0:
                 raise RuntimeError(f"No {self.USB_VID}/{self.USB_PID} device found")
 
+            tried = []
+            last_exception = None
             for possible_port in possible_ports:
-                self.device = possible_port.device
+                tried.append(possible_port.device)
                 try:
                     self.ser = self.serial_factory(
-                        self.device, timeout=1, baudrate=115200
+                        possible_port.device, timeout=1, baudrate=115200
                     )
 
                     while True:
@@ -831,10 +833,17 @@ class LEIA:
                     self.ser.timeout = 10
                 except ConnectionError:
                     self.ser.close()
-                except serial.SerialException:
-                    pass
+                except serial.SerialException as e:
+                    last_exception = e
                 else:
+                    self.device = possible_port.device
                     break
+
+            if not hasattr(self, "ser"):
+                err = RuntimeError(f"No serial connection could be established, tried {tried}.")
+                if last_exception is not None:
+                    raise err from last_exception
+                raise err
         else:
             self.ser = self.serial_factory(self.device, timeout=1, baudrate=115200)
             while True:
@@ -1191,7 +1200,7 @@ class LEIA:
         self._checkAck()
 
     def __getattr__(self, attr):
-        if hasattr(self.ser, attr):
+        if "ser" in self.__dict__ and hasattr(self.ser, attr):
             return getattr(self.ser, attr)
 
         raise AttributeError(f"no attribute '{attr}'")
