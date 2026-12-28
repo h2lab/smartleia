@@ -824,26 +824,27 @@ class LEIA:
                         possible_port.device, timeout=1, baudrate=115200
                     )
 
-                    while True:
-                        d = self.read_all()
-                        if len(d) == 0:
-                            break
+                except (ConnectionError, serial.SerialException) as e:
+                    last_exception = e
+                    continue
 
+                try:
+                    while self.read_all():
+                        pass
                     self._testWaitingFlag()
                     self.ser.timeout = 10
-                except ConnectionError:
-                    self.ser.close()
-                except serial.SerialException as e:
+                except (ConnectionError, serial.SerialException) as e:
                     last_exception = e
-                else:
-                    self.device = possible_port.device
-                    break
+                    self.ser.close()
+                    del self.ser
+                    continue
 
-            if not hasattr(self, "ser"):
-                err = RuntimeError(f"No serial connection could be established, tried {tried}.")
-                if last_exception is not None:
-                    raise err from last_exception
-                raise err
+                self.device = possible_port.device
+                return
+
+            raise RuntimeError(
+                f"No serial connection could be established, tried {tried}."
+            ) from last_exception
         else:
             self.ser = self.serial_factory(self.device, timeout=1, baudrate=115200)
             while True:
