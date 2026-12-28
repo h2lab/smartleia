@@ -48,3 +48,23 @@ def test_serial_discovery(monkeypatch, outcomes):
         assert not reader.device and not hasattr(reader, "ser")
     for handle in handles:
         handle.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("failure", ["bad_ack", "disconnect"])
+def test_explicit_port_can_retry_after_failure(monkeypatch, failure):
+    monkeypatch.setattr("smartleia.time.sleep", lambda _: None)
+    first, second = Mock(), Mock()
+    first.read_all.return_value = second.read_all.return_value = b""
+    first.read.return_value = b"?"
+    second.read.return_value = b"W"
+    if failure == "disconnect":
+        first.read_all.side_effect = serial.SerialException("disconnected")
+    factory = Mock(side_effect=[first, second])
+    reader = LEIA(device="port0", serial_factory=factory, auto_open=False)
+    with pytest.raises(ConnectionError if failure == "bad_ack" else serial.SerialException):
+        reader.open()
+    first.close.assert_called_once_with()
+    assert not hasattr(reader, "ser")
+    reader.open()
+    assert reader.ser is second and second.timeout == 10
+    second.close.assert_not_called()

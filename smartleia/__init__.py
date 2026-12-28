@@ -847,13 +847,17 @@ class LEIA:
             ) from last_exception
         else:
             self.ser = self.serial_factory(self.device, timeout=1, baudrate=115200)
-            while True:
-                d = self.read_all()
-                if len(d) == 0:
-                    break
-
-            self._testWaitingFlag()
-            self.ser.timeout = 10
+            try:
+                while self.read_all():
+                    pass
+                self._testWaitingFlag()
+                self.ser.timeout = 10
+            except BaseException:
+                try:
+                    self.ser.close()
+                finally:
+                    del self.ser
+                raise
 
     # Set the mode to either USART or BITBANG
     def set_mode(self, mode: Mode):
