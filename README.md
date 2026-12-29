@@ -22,6 +22,16 @@ With discovery-capable firmware and other reader clients closed, run `smartleia 
 
 For a **known diagnostic or version-aware Funcard**, `smartleia doctor --funcard --json` also resets the card in T=0 and checks the application identifier and status. `--pcsc 'Virtual PCD 00 00'` additionally checks logical reader enumeration with pyscard; it does not prove a relay forwarded an APDU. Exit status is zero when the requested checks pass, one for a failed check, and two for invalid arguments. `python -m smartleia doctor` is equivalent.
 
+### Record and compare two bench runs
+
+```sh
+smartleia doctor --funcard --record baseline.json
+smartleia doctor --funcard --record current.json
+smartleia compare baseline.json current.json
+```
+
+Use fresh filenames: recording never overwrites an existing report. Reports contain UTC time, installed SmartLEIA version and source fingerprint, transport, USB identity and individual check results. PC/SC enumeration is not a relayed application test. Compare exits 0 for a matching healthy bench, 1 for a difference or unverified identity, and 2 for invalid input. A port change alone is informational. Use `--redact` when recording a shareable report; removing the serial also removes the ability to confirm physical board identity.
+
 ## Installation
 
 ### From apt

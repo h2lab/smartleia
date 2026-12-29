@@ -15,6 +15,8 @@ def add_doctor(commands):
     p.add_argument('--funcard', action='store_true', help='reset a known Funcard in T=0 and check GET VERSION')
     p.add_argument('--pcsc', metavar='SLOT', help='also require this exact PC/SC logical reader to be listed; does not start a relay')
     p.add_argument('--json', action='store_true', help='emit a machine-readable report')
+    p.add_argument('--record', metavar='FILE', help='save a new bench report (never overwrite)')
+    p.add_argument('--redact', action='store_true', help='omit board serials, paths and free-form errors from output')
 
 
 def diagnose(args):
@@ -90,8 +92,18 @@ def diagnose(args):
 def run(args):
     checks = diagnose(args)
     ok = not any(c['state'] == 'fail' for c in checks)
+    from .bench import report, save
+    result = report(checks, args.redact)
+    if args.record:
+        try:
+            save(args.record, result)
+        except OSError as exc:
+            import sys
+            print('Cannot save bench report: {}'.format(exc), file=sys.stderr)
+            return 2
+    checks = result['checks']
     if args.json:
-        print(json.dumps(dict(schema=1, smartleia=__version__, ok=ok, checks=checks)))
+        print(json.dumps(result))
     else:
         print('SmartLEIA {}'.format(__version__))
         for c in checks:

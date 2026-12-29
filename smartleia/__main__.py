@@ -27,10 +27,17 @@ def main():
     if sys.argv[1:]:
         import argparse
         from .doctor import add_doctor, run
+        from .bench import compare_files
 
         parser = argparse.ArgumentParser(prog="smartleia", description="Without arguments, start the PC/SC relay.")
-        add_doctor(parser.add_subparsers(dest="command"))
-        return run(parser.parse_args())
+        commands = parser.add_subparsers(dest="command")
+        add_doctor(commands)
+        compare = commands.add_parser("compare", help="compare two saved bench reports offline")
+        compare.add_argument("baseline")
+        compare.add_argument("current")
+        compare.add_argument("--json", action="store_true")
+        args = parser.parse_args()
+        return compare_files(args) if args.command == "compare" else run(args)
 
     try:
         leia = sl.LEIA()
