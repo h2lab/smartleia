@@ -19,6 +19,7 @@ if os.path.exists(readme_path):
 
 setup(
     long_description=readme,
+    long_description_content_type='text/markdown',
     name='smartleia',
     version='1.1.0',
     description='Python toolkit for LEIA smartcard reader',
