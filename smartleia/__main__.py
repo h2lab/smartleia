@@ -22,7 +22,15 @@ def dfu():
     leia.dfu()
 
 
-if __name__ == "__main__":
+def main():
+    global leia
+    if sys.argv[1:]:
+        import argparse
+        from .doctor import add_doctor, run
+
+        parser = argparse.ArgumentParser(prog="smartleia", description="Without arguments, start the PC/SC relay.")
+        add_doctor(parser.add_subparsers(dest="command"))
+        return run(parser.parse_args())
 
     try:
         leia = sl.LEIA()
@@ -73,4 +81,8 @@ if __name__ == "__main__":
     )
 
     leia.close()
-    sys.exit(0)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

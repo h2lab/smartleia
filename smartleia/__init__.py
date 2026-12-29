@@ -48,6 +48,12 @@ class LEIAException(Exception):
     pass
 
 
+class ReaderModeError(ConnectionError):
+    def __init__(self, mode):
+        self.mode = mode
+        super().__init__("LEIA is not in reader mode: {}".format(mode))
+
+
 class CardNotInsertedError(LEIAException):
     """Card needs to be inserted and is not."""
 
@@ -766,7 +772,7 @@ class LEIA:
                     or info.get("device") != "LEIA" or info.get("schema") != 1):
                 raise ConnectionError("Unsupported LEIA discovery reply")
             if info.get("mode") != "reader" or info.get("protocol") != "smartleia":
-                raise ConnectionError("LEIA is not in reader mode: {}".format(info.get("mode")))
+                raise ReaderModeError(info.get("mode"))
             reader.ser.timeout = 10
             return reader
         except BaseException:

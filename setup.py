@@ -29,6 +29,7 @@ setup(
     author_email='leia@h2lab.org',
     license='LGPL-2.1+',
     packages=['smartleia'],
+    entry_points={'console_scripts': ['smartleia=smartleia.__main__:main']},
     package_dir={"": "."},
     package_data={"smartleia": ["*.csv", "*.ipynb"]},
     install_requires=['pyserial==3.*,>=3.4.0'],

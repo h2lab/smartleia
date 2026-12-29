@@ -16,6 +16,12 @@ smartcard reader. With it, you will be able to:
 
 The smartleia package should be compatible with **Python 3.6 and newer**.
 
+### Check a connected reader
+
+With discovery-capable firmware and other reader clients closed, run `smartleia doctor`. It lists LEIA USB interfaces, checks reader mode and detects card presence without sending a card command. Select one board with `--serial SERIAL`, or use `--port PATH` for a mapped command port. A container alias may hide the USB serial.
+
+For a **known diagnostic or version-aware Funcard**, `smartleia doctor --funcard --json` also resets the card in T=0 and checks the application identifier and status. `--pcsc 'Virtual PCD 00 00'` additionally checks logical reader enumeration with pyscard; it does not prove a relay forwarded an APDU. Exit status is zero when the requested checks pass, one for a failed check, and two for invalid arguments. `python -m smartleia doctor` is equivalent.
+
 ## Installation
 
 ### From apt
