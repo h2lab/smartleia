@@ -4,6 +4,7 @@ Here is detailed the python API of the `smartleia` package.
 
 
 import ctypes
+import json
 import threading
 import time
 from enum import Enum, IntEnum, IntFlag
@@ -728,6 +729,49 @@ class LEIA:
 
         if auto_open:
             self.open()
+
+    @classmethod
+    def open_discovered(cls, device=None, serial_number=None):
+        """Open a reader running discovery-capable firmware. Never switch modes.
+
+        Specify the command port if USB interface metadata is unavailable.
+        Do not use this probe on legacy programmer firmware.
+        """
+        if device and serial_number:
+            raise ValueError("Select by command port or USB serial, not both")
+        if not device:
+            ports = [
+                p for p in serial.tools.list_ports.comports()
+                if (p.vid, p.pid) == (cls.USB_VID, cls.USB_PID)
+                and (p.location or "").endswith(":1.0")
+                and (not serial_number or p.serial_number == serial_number)
+            ]
+            if len(ports) != 1:
+                raise RuntimeError(
+                    "Expected one LEIA command port, found {}. "
+                    "Specify the command port or a unique USB serial.".format(len(ports))
+                )
+            device = ports[0].device
+
+        reader = cls(device=device, auto_open=False)
+        reader.ser = reader.serial_factory(device, timeout=1, baudrate=115200)
+        try:
+            reader.ser.write(b"!")
+            raw = reader.ser.read_until(b"\n", size=512).lstrip(b"W")
+            try:
+                info = json.loads(raw.decode("utf-8"))
+            except ValueError as exc:
+                raise ConnectionError("No valid LEIA discovery reply") from exc
+            if (not raw.endswith(b"\n") or not isinstance(info, dict)
+                    or info.get("device") != "LEIA" or info.get("schema") != 1):
+                raise ConnectionError("Unsupported LEIA discovery reply")
+            if info.get("mode") != "reader" or info.get("protocol") != "smartleia":
+                raise ConnectionError("LEIA is not in reader mode: {}".format(info.get("mode")))
+            reader.ser.timeout = 10
+            return reader
+        except BaseException:
+            reader.ser.close()
+            raise
 
     def _testWaitingFlag(self):
         """
