@@ -19,17 +19,18 @@ jobs:
           apt-get -y install vsmartcard-vpcd vsmartcard-vpicc;
           python3 -c "import smartleia";
   local_python_package:
-    runs-on: ubuntu-latest
+    # All three legacy Python versions have x64 builds for Ubuntu 22.04.
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         python-version: [3.7, 3.8, 3.9]
     steps:
       # Checkout repository
       - name: checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v6
       # Run actions
       - name: set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
       # Install dependencies and test
